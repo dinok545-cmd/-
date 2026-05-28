@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Фразовые глаголы: интерактивные карточки для запоминания</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none; /* prevents accidental text selection while swiping, but copy is still possible */
+        }
+
+        body {
+            background: linear-gradient(145deg, #f5f7fc 0%, #e9eef4 100%);
+            font-family: system-ui, 'Segoe UI', 'Poppins', 'Inter', -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* main app container */
+        .app {
+            max-width: 650px;
+            width: 100%;
+            background: rgba(255,255,255,0.4);
+            border-radius: 56px;
+            backdrop-filter: blur(0px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+            padding: 20px 18px 30px 18px;
+            transition: all 0.2s;
+        }
+
+        /* header */
+        .header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1f2a48, #2a3b5c);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
+        }
+        .sub {
+            color: #4a5b6e;
+            font-weight: 500;
+            margin-top: 6px;
+            font-size: 0.9rem;
+        }
+        .counter {
+            background: #ffffffcc;
+            backdrop-filter: blur(4px);
+            display: inline-block;
+            padding: 5px 16px;
+            border-radius: 60px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #1f3a5f;
+            margin-top: 12px;
+        }
+
+        /* CARD FLIP CONTAINER */
+        .card-container {
+            perspective: 1500px;
+            margin: 20px 0 20px;
+            cursor: pointer;
+        }
+        .flip-card {
+            background: transparent;
+            width: 100%;
+            height: 380px;
+            position: relative;
+            transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+            transform-style: preserve-3d;
+            border-radius: 40px;
+        }
+        .flipped {
+            transform: rotateY(180deg);
+        }
+        /* front & back */
+        .front, .back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 40px;
+            background: white;
+            box-shadow: 0 25px 40px -12px rgba(0, 0, 0, 0.25);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 28px 24px;
+            text-align: center;
+        }
+        .front {
+            background: linear-gradient(135deg, #ffffff, #fefefe);
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+        .back {
+            background: linear-gradient(145deg, #1e2b3c, #13212e);
+            color: #f0f3f8;
+            transform: rotateY(180deg);
+            border: 1px solid rgba(255,215,150,0.3);
+        }
+        /* стили текста */
+        .phrase {
+            font-size: 3rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(125deg, #172c3f, #2c4c6e);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            text-shadow: none;
+            margin-bottom: 16px;
+            word-break: break-word;
+        }
+        .hint-front {
+            font-size: 0.9rem;
+            color: #6c7f8f;
+            background: #eef2f9;
+            padding: 6px 14px;
+            border-radius: 50px;
+            display: inline-block;
+            font-weight: 500;
+        }
+        .back .translation {
+            font-size: 1.9rem;
+            font-weight: 700;
+            margin-bottom: 24px;
+            color: #FFE8C5;
+            letter-spacing: -0.3px;
+            word-break: break-word;
+        }
+        .back .example {
+            font-size: 1rem;
+            background: rgba(255,255,240,0.12);
+            padding: 14px 16px;
+            border-radius: 28px;
+            max-width: 90%;
+            line-height: 1.45;
+            font-weight: 450;
+            color: #cddfef;
+        }
+        .small-note {
+            margin-top: 20px;
+            font-size: 0.7rem;
+            opacity: 0.7;
+        }
+
+        /* кнопки навигации */
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            margin: 18px 0 16px;
+        }
+        button {
+            background: #1e2f40;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 600;
+            padding: 12px 0;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        button:active {
+            transform: scale(0.96);
+            background: #0f1f2e;
+        }
+        .prev-btn { background: #36506c; }
+        .next-btn { background: #2a4b7c; }
+        .shuffle-btn { 
+            background: #6042a0;
+            flex: 0.7;
+        }
+        .know-btn {
+            background: #2f6b47;
+            flex: 1;
+        }
+        .know-btn:active { background: #1f543a; }
+
+        .progress {
+            background: #cddbeb;
+            border-radius: 60px;
+            height: 6px;
+            width: 100%;
+            margin: 12px 0 5px;
+        }
+        .progress-bar {
+            background: #2f6b47;
+            width: 0%;
+            height: 6px;
+            border-radius: 60px;
+            transition: width 0.2s;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #2f4858;
+            margin-top: 8px;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 8px;
+        }
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #6a7f9b;
+            margin-top: 28px;
+        }
+        @media (max-width: 550px) {
+            .app { padding: 16px; }
+            .flip-card { height: 360px; }
+            .phrase { font-size: 2.4rem; }
+            .back .translation { font-size: 1.6rem; }
+            .front, .back { padding: 20px; }
+        }
+        .tap-hint {
+            display: inline-block;
+            background: #d9e2ef;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            padding: 4px 12px;
+            color: #2f4f6f;
+            margin-top: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app">
+    <div class="header">
+        <h1>📱 Phrasal Verbs</h1>
+        <div class="sub">card for real life — tap to flip</div>
+        <div class="counter"><span id="currentIdxDisplay">1</span> / <span id="totalCount">0</span></div>
+    </div>
+
+    <!-- card flip zone -->
+    <div class="card-container" id="cardContainer">
+        <div class="flip-card" id="flipCard">
+            <div class="front">
+                <div class="phrase" id="phraseFront">loading...</div>
+                <div class="hint-front">👆 tap to see meaning & example</div>
+                <div class="tap-hint">💡 tip: flip the card</div>
+            </div>
+            <div class="back">
+                <div class="translation" id="translationBack">—</div>
+                <div class="example" id="exampleBack">✨ example will appear here</div>
+                <div class="small-note">↻ tap again to flip back</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- navigation panel -->
+    <div class="nav-buttons">
+        <button class="prev-btn" id="prevBtn">◀ Prev</button>
+        <button class="next-btn" id="nextBtn">Next ▶</button>
+        <button class="shuffle-btn" id="shuffleBtn">🎲 Shuffle</button>
+    </div>
+    
+    <!-- "I know this!" button & progress / mastery -->
+    <div class="action-buttons">
+        <button class="know-btn" id="knowBtn">✅ I know this!</button>
+    </div>
+    
+    <div class="progress">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <div class="stats">
+        <span>📚 Mastered: <span id="masteredCount">0</span></span>
+        <span>🃏 remaining: <span id="remainingCount">0</span></span>
+    </div>
+    <footer>
+        🧠 real-life phrasal verbs • flip & learn<br>
+        tap card, press "I know this" to track progress
+    </footer>
+</div>
+
+<script>
+    // ---------- LIST OF PHRASAL VERBS (from user's list) with meanings & real examples --------
+    const verbsData = [
+        { verb: "check in", meaning: "зарегистрироваться на рейс", example: "I need to check in online before going to the airport." },
+        { verb: "come on", meaning: "давай! / поторапливайся", example: "Come on, we’re going to be late for the movie!" },
+        { verb: "get up", meaning: "вставать (с постели)", example: "I usually get up at 7 AM even on weekends." },
+        { verb: "go away (for the weekend)", meaning: "уехать (на выходные)", example: "We’re going away for the weekend to the countryside." },
+        { verb: "go back (to work)", meaning: "вернуться (на работу)", example: "After lunch, I have to go back to work." },
+        { verb: "go out (at night)", meaning: "пойти гулять вечером / тусить", example: "My parents let me go out at night only on Saturdays." },
+        { verb: "sit down", meaning: "садиться", example: "Please sit down, the lesson is about to start." },
+        { verb: "stand up", meaning: "вставать", example: "Everyone stood up when the teacher entered." },
+        { verb: "wake up", meaning: "просыпаться", example: "I woke up late because my alarm didn’t ring." },
+        { verb: "call back (later)", meaning: "перезвонить позже", example: "I’m busy right now, can I call you back in ten minutes?" },
+        { verb: "drop off (somebody at the airport)", meaning: "подбросить (кого-то в аэропорт)", example: "My dad dropped me off at the airport at 5 AM." },
+        { verb: "give back (something you’ve borrowed)", meaning: "вернуть (одолженную вещь)", example: "Please give back my hoodie, I need it tomorrow." },
+        { verb: "pay back (money you’ve borrowed)", meaning: "вернуть деньги", example: "I promise to pay you back the $20 next week." },
+        { verb: "pick up", meaning: "поднять / забрать", example: "Can you pick me up from the party at 10 PM?" },
+        { verb: "put away (clothes)", meaning: "убрать (вещи в шкаф)", example: "Put away your sneakers, they’re on the floor!" },
+        { verb: "send back (something you don't want)", meaning: "отправить обратно (товар)", example: "The jeans didn’t fit, so I sent them back." },
+        { verb: "take back (something to a shop)", meaning: "вернуть в магазин", example: "I took the broken charger back to the shop." },
+        { verb: "take out (the rubbish)", meaning: "вынести мусор", example: "It’s your turn to take out the rubbish tonight." },
+        { verb: "try on (clothes)", meaning: "примерять одежду", example: "I tried on three dresses but bought none." },
+        { verb: "turn off (the TV)", meaning: "выключать", example: "Turn off the TV when you finish watching." },
+        { verb: "turn on (the TV)", meaning: "включать", example: "I turned on the TV to watch the game." },
+        { verb: "write down (the words)", meaning: "записать слова", example: "Write down the new phrasal verbs in your notebook." },
+        { verb: "go on (doing something)", meaning: "продолжать делать что-то", example: "Even though it was hard, she went on studying." },
+        { verb: "get on / off (a bus)", meaning: "садиться / выходить из автобуса", example: "Get on the bus at the mall and get off near the park." },
+        { verb: "get on with (a person)", meaning: "ладить с человеком", example: "I don't get on with my sister sometimes, but we're cool." },
+        { verb: "look for (something you’ve lost)", meaning: "искать потерянную вещь", example: "I’m looking for my AirPods everywhere." },
+        { verb: "look round (a shop, city)", meaning: "осматривать (магазин, город)", example: "We looked round the museum for two hours." },
+        { verb: "run out of (petrol, ink)", meaning: "закончиться (бензин, краска)", example: "We ran out of snacks during the road trip." }
+    ];
+
+    // -------- App state ----------
+    let cards = [...verbsData];          // master array (will be shuffled maybe)
+    let currentIndex = 0;                // 0-based
+    let masteredSet = new Set();          // store indices (original positions? but careful after shuffle)
+    // Actually we need to store mastery based on current card's unique id. better: store by verb string (unique)
+    // Use verb as key to be shuffle-proof
+    let masteredVerbs = new Set();         // stores verb strings e.g. "check in"
+    
+    // Helper: update mastery set from localstorage? optional but we initialize empty.
+    // load from localStorage if any
+    function loadMastered() {
+        const saved = localStorage.getItem("phrasalMastered");
+        if(saved) {
+            try{
+                const arr = JSON.parse(saved);
+                masteredVerbs = new Set(arr);
+            }catch(e){}
+        }
+        updateStatsAndProgress();
+    }
+    function saveMastered() {
+        localStorage.setItem("phrasalMastered", JSON.stringify([...masteredVerbs]));
+    }
+    
+    // after shuffling, we keep the cards array order, but mastered counts are based on verb itself.
+    function isMastered(verbText) {
+        return masteredVerbs.has(verbText);
+    }
+    
+    function toggleMasteredCurrent() {
+        const currentVerb = cards[currentIndex].verb;
+        if(masteredVerbs.has(currentVerb)) {
+            masteredVerbs.delete(currentVerb);
+        } else {
+            masteredVerbs.add(currentVerb);
+        }
+        saveMastered();
+        updateStatsAndProgress();
+        renderCurrentCard(false); // refresh UI but keep flip state? we may keep flip state as false after marking
+        // optionally reset flip to front for clarity
+        const flipDiv = document.getElementById("flipCard");
+        if(flipDiv.classList.contains("flipped")){
+            flipDiv.classList.remove("flipped");
+        }
+    }
+    
+    function updateStatsAndProgress() {
+        const total = cards.length;
+        let masteredTotal = 0;
+        for(let i=0; i<cards.length; i++) {
+            if(masteredVerbs.has(cards[i].verb)) masteredTotal++;
+        }
+        document.getElementById("masteredCount").innerText = masteredTotal;
+        const remaining = total - masteredTotal;
+        document.getElementById("remainingCount").innerText = remaining;
+        const percent = total === 0 ? 0 : (masteredTotal / total) * 100;
+        document.getElementById("progressBar").style.width = percent + "%";
+        document.getElementById("totalCount").innerText = total;
+        document.getElementById("currentIdxDisplay").innerText = currentIndex+1;
+    }
+    
+    // render current card (front side content always shows verb, back meaning & example)
+    function renderCurrentCard(resetFlip = true) {
+        const card = cards[currentIndex];
+        if(!card) return;
+        document.getElementById("phraseFront").innerHTML = card.verb;
+        document.getElementById("translationBack").innerHTML = card.meaning;
+        document.getElementById("exampleBack").innerHTML = `✨ "${card.example}"`;
+        // update the index display
+        document.getElementById("currentIdxDisplay").innerText = currentIndex+1;
+        if(resetFlip){
+            const flipDiv = document.getElementById("flipCard");
+            if(flipDiv.classList.contains("flipped")){
+                flipDiv.classList.remove("flipped");
+            }
+        }
+        updateStatsAndProgress();
+    }
+    
+    function nextCard() {
+        if(cards.length === 0) return;
+        currentIndex = (currentIndex + 1) % cards.length;
+        renderCurrentCard(true);
+    }
+    
+    function prevCard() {
+        if(cards.length === 0) return;
+        currentIndex = (currentIndex - 1 + cards.length) % cards.length;
+        renderCurrentCard(true);
+    }
+    
+    function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+    
+    function shuffleCards() {
+        // reshuffle cards array but keep currentIndex at 0 for better ux
+        cards = shuffleArray([...cards]);
+        currentIndex = 0;
+        renderCurrentCard(true);
+        // progress stats stay same because masteredVerbs set references verb strings not indexes
+        updateStatsAndProgress();
+    }
+    
+    // flip card on tap/click
+    function initFlip() {
+        const flipCardDiv = document.getElementById("flipCard");
+        const container = document.getElementById("cardContainer");
+        container.addEventListener("click", (e) => {
+            // avoid if click on button inside container? but buttons are not inside card-container, only card container contains flip card
+            // just in case stop propagation? buttons are outside .card-container so fine
+            flipCardDiv.classList.toggle("flipped");
+        });
+    }
+    
+    // keyboard shortcuts: left/right arrow
+    function initKeyboard() {
+        window.addEventListener("keydown", (e) => {
+            if(e.key === "ArrowLeft") {
+                prevCard();
+                e.preventDefault();
+            } else if(e.key === "ArrowRight") {
+                nextCard();
+                e.preventDefault();
+            } else if(e.key === " " || e.key === "Space") {
+                const flipDiv = document.getElementById("flipCard");
+                flipDiv.classList.toggle("flipped");
+                e.preventDefault();
+            }
+        });
+    }
+    
+    // "I know this" button handler
+    function initKnowButton() {
+        const knowBtn = document.getElementById("knowBtn");
+        knowBtn.addEventListener("click", () => {
+            toggleMasteredCurrent();
+            // after mastering, auto flip to front (clean)
+            const flipDiv = document.getElementById("flipCard");
+            if(flipDiv.classList.contains("flipped")){
+                flipDiv.classList.remove("flipped");
+            }
+            // optional micro: show haptic-like or small effect
+        });
+    }
+    
+    // additional reset if you want? not needed.
+    // Build initial cards and load mastered.
+    function init() {
+        // originally cards list already filled from verbsData
+        cards = [...verbsData];
+        loadMastered();
+        // if we want to random order but keep initial maybe not shuffle by default. but good to have fresh but not shuffled start, but user can shuffle
+        // starting from index 0
+        currentIndex = 0;
+        renderCurrentCard(true);
+        initFlip();
+        initKeyboard();
+        initKnowButton();
+        document.getElementById("prevBtn").addEventListener("click", prevCard);
+        document.getElementById("nextBtn").addEventListener("click", nextCard);
+        document.getElementById("shuffleBtn").addEventListener("click", shuffleCards);
+        updateStatsAndProgress();
+    }
+    
+    init();
+</script>
+</body>
+</html>
